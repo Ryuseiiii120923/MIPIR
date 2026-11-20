@@ -149,6 +149,7 @@ class InspectionXBarService
         $formattedStart = \Carbon\Carbon::parse($cycleStart)->format('Y/m/d');
         $formattedEnd = \Carbon\Carbon::parse($cycleEnd)->format('Y/m/d');
         $points = collect($partNos)->map(fn($p) => $this->pointsFor((string) $p))->max();
+        $sampleSize = app(ExcelDataRepository::class)->getSampleQty($partNos[0], $dimension);
 
         $partNoDisplay = $header['partNo'];
 
@@ -169,7 +170,7 @@ class InspectionXBarService
         $sheet->setCellValue('G6', '     ' . str($header['dimItem'])->upper());
         $sheet->setCellValue('J3', $header['specs']);
         $sheet->setCellValue('J6', $header['device']);
-        $sheet->setCellValue('N3', $points . 'PCS.');
+        $sheet->setCellValue('N3', (string) $sampleSize . 'PCS.');
         $sheet->setCellValue('S3', 'F.MI.E');
         $sheet->setCellValue('V3', $formattedStart);
         $sheet->setCellValue('Y3', $formattedEnd);
