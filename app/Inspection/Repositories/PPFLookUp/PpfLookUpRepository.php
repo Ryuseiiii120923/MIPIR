@@ -50,8 +50,8 @@ class PpfLookUpRepository implements PpfLookUpRepositoryInterface
             if ($month >= 10) {
                 $romanMonths = [
                     10 => 'X',
-                    11 => 'XI',
-                    12 => 'XII',
+                    11 => 'Y',
+                    12 => 'Z',
                 ];
 
                 $monthCode = $romanMonths[$month];
