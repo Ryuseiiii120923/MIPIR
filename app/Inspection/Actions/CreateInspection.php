@@ -12,7 +12,6 @@ use App\Inspection\Models\EncodingDuration;
 use App\Inspection\Models\MIPIRDimensionMeasure;
 use App\Inspection\Models\MIPIRInspectionRecord;
 use App\Inspection\Models\SmallDefect;
-use App\Inspection\Models\XBarCycleLog;
 use App\Inspection\Repositories\MIPIRInspectionReporsitory;
 use App\Inspection\Services\EncodingDurationRecorder;
 use App\Inspection\Services\Excel\InsertTightenedDefects;

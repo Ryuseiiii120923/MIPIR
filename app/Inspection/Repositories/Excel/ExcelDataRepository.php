@@ -147,4 +147,12 @@ class ExcelDataRepository
             ->pluck('XBarRemarks', 'PPFNo')
             ->filter(fn($r) => trim((string) $r) !== '');
     }
+
+    public function getSampleQty(string $partNo, string $dimension): ?int
+    {
+        return DimensionMaster::where('PartNo', $partNo)
+            ->where('DimensionName', $dimension)
+            ->value('SampleQty');
+
+    }
 }

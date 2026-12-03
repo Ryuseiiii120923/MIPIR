@@ -82,7 +82,6 @@ class XBarCycleTracker
             'GroupKey'      => $groupKey,
             'StartDatetime' => $cycleStart,
             'EndDatetime'   => $cycleEnd,
-            'FilePath'      => null,
             'TransactionId' => $transactionId,
         ]);
 

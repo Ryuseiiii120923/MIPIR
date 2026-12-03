@@ -145,7 +145,7 @@ class DimensionsService
             'max' => $this->maxLimits($row, $nominal),
             'min' => $this->minLimits($row, $nominal),
             'tolerance' => $this->toleranceLimits($row, $nominal),
-            'tolerance_diff' => $this->toleranceDiffLimits($row),
+            'tolerance_diff' => $this->toleranceDiffLimits($row, $nominal),
             default => null,
         };
     }
@@ -190,7 +190,7 @@ class DimensionsService
         ];
     }
 
-    private function toleranceDiffLimits(array $row): ?array
+    private function toleranceDiffLimits(array $row, float $nominal): ?array
     {
         $upper = is_numeric($row['specUpper'] ?? null) ? (float) $row['specUpper'] : null;
         $lower = is_numeric($row['specLower'] ?? null) ? (float) $row['specLower'] : null;
@@ -202,8 +202,8 @@ class DimensionsService
         return [
             'upperLimit'        => $upper,
             'lowerLimit'        => $lower,
-            'judgingUpperLimit' => $upper,
-            'judgingLowerLimit' => $lower,
+            'judgingUpperLimit' => $nominal + abs($upper),
+            'judgingLowerLimit' => $nominal - abs($lower),
         ];
     }
     public function judgeRow(array $row, ?array $limits): string

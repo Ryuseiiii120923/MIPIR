@@ -2,7 +2,6 @@
 
 namespace App\Inspection\Services\Excel;
 
-use App\Inspection\Models\XBarCycleLog;
 use App\Inspection\Repositories\Excel\ExcelDataRepository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
