@@ -4,6 +4,7 @@ namespace App\Inspection\Listeners;
 
 use App\Inspection\Events\XBarCycleFull;
 use App\Inspection\Models\XBarCycleLog;
+use App\Inspection\Services\Excel\XBarRecordRefresher;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
@@ -24,8 +25,8 @@ class NotifyStaffXBarFull
             return;
         }
 
-        $filePath = XBarCycleLog::where('TransactionId', $event->transactionId)->value('FilePath');
-        $hasFile  = $filePath && is_file($filePath);
+        $filePath = $this->ensureFile($event);
+        $hasFile  = $filePath !== null;
 
         $url = $hasFile
             ? URL::temporarySignedRoute('xbar.download', now()->addDays(7), ['transaction' => $event->transactionId])
@@ -63,6 +64,58 @@ class NotifyStaffXBarFull
                 'error'     => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Ibalik ang path ng X-Bar file. Kung wala pa, subukang i-generate agad.
+     */
+    private function ensureFile(XBarCycleFull $event): ?string
+    {
+        $path = $this->existingFile($event->transactionId);
+
+        if ($path !== null) {
+            return $path;
+        }
+
+        Log::warning('X-Bar full: file missing at notify time, regenerating', [
+            'dimension'   => $event->dimension,
+            'transaction' => $event->transactionId,
+        ]);
+
+        try {
+            app(XBarRecordRefresher::class)->refresh(
+                $event->ppf,
+                $event->plant,
+                null,
+                [[
+                    'dimension'     => $event->dimension,
+                    'transactionId' => $event->transactionId,
+                ]]
+            );
+        } catch (\Throwable $e) {
+            Log::error('X-Bar full: regenerate failed', [
+                'transaction' => $event->transactionId,
+                'error'       => $e->getMessage(),
+            ]);
+        }
+
+        $path = $this->existingFile($event->transactionId);
+
+        if ($path === null) {
+            Log::error('X-Bar full: still no file after regenerate', [
+                'transaction' => $event->transactionId,
+                'filePath'    => XBarCycleLog::where('TransactionId', $event->transactionId)->value('FilePath'),
+            ]);
+        }
+
+        return $path;
+    }
+
+    private function existingFile(string $transactionId): ?string
+    {
+        $filePath = XBarCycleLog::where('TransactionId', $transactionId)->value('FilePath');
+
+        return ($filePath && is_file($filePath)) ? $filePath : null;
     }
 
     private function resolveChannels(?string $plant, array $config): array

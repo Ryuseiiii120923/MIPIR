@@ -152,7 +152,7 @@ class ExcelDataRepository
     {
         return DimensionMaster::where('PartNo', $partNo)
             ->where('DimensionName', $dimension)
-            ->value('SampleQty');
+            ->value('SamplingQtyIP');
 
     }
 }

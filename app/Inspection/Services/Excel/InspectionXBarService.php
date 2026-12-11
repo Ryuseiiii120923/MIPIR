@@ -5,12 +5,13 @@ namespace App\Inspection\Services\Excel;
 use App\Inspection\Repositories\Excel\ExcelDataRepository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
 use ZipArchive;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Cell\DataType;     
-use PhpOffice\PhpSpreadsheet\Style\Alignment;  
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
 class InspectionXBarService
 {
@@ -18,7 +19,7 @@ class InspectionXBarService
     private const CHECKTIME_RANK  = ['F' => 0, 'MI' => 1, 'E' => 2];
     private const CHECKTIME_SLOTS = 3;
     private const POINTS_PER_SUBGROUP = 5;
-    private const FIRST_DATA_COLUMN = 3;  
+    private const FIRST_DATA_COLUMN = 3;
 
     private const POINT_LIMITS = [
         '7W0706-0500A' => 2,
@@ -26,7 +27,13 @@ class InspectionXBarService
 
     public function generate(array $partNos, string $dimension, string $cycleStart, string $cycleEnd, string $transactionId, ?string $outputName = null, ?string $confirmedBy = null): string
     {
+        @set_time_limit(180);
+
         $template = storage_path('app/excel-template/Xbar.xlsx');
+
+        if (! is_file($template)) {
+            throw new \RuntimeException("X-Bar template not found: {$template}");
+        }
 
         $reader = IOFactory::createReader('Xlsx');
         $reader->setIncludeCharts(true);
@@ -37,22 +44,24 @@ class InspectionXBarService
         $this->insertMeasurement($partNos, $dimension, $sheet, $transactionId, $confirmedBy);
         $this->insertLimit($dimension, $sheet, $partNos[0]);
 
-
-
         $symbol = storage_path('app/Symbol/58.png');
-        $drawing = new Drawing();
-        $drawing->setName('Signature');
-        $drawing->setDescription('Inspector Signature');
-        $drawing->setPath($symbol);
-        $drawing->setWidth(206);
-        $drawing->setHeight(146);
-        $drawing->setCoordinates('G6');
-        $drawing->setOffsetX(35);
-        $drawing->setOffsetY(20);
-        $sheet->getDrawingCollection()->append($drawing);
+
+        if (is_file($symbol)) {
+            $drawing = new Drawing();
+            $drawing->setName('Signature');
+            $drawing->setDescription('Inspector Signature');
+            $drawing->setPath($symbol);
+            $drawing->setWidth(206);
+            $drawing->setHeight(146);
+            $drawing->setCoordinates('G6');
+            $drawing->setOffsetX(35);
+            $drawing->setOffsetY(20);
+            $sheet->getDrawingCollection()->append($drawing);
+        } else {
+            Log::warning('X-Bar signature image missing, continuing without it', ['path' => $symbol]);
+        }
 
         File::ensureDirectoryExists(storage_path('app/excel-xbar'));
-
 
         $fileTag = implode('-', $partNos);
         $output  = storage_path('app/excel-xbar/' . ($outputName ?? 'Xbar_' . $fileTag) . '.xlsx');
@@ -65,7 +74,15 @@ class InspectionXBarService
 
         $this->restoreConnectorLines($template, $tmp);
 
-        File::move($tmp, $output);
+        if (is_file($output)) {
+            @unlink($output);
+        }
+
+        if (! File::move($tmp, $output) || ! is_file($output)) {
+            @unlink($tmp);
+
+            throw new \RuntimeException("X-Bar file could not be saved to: {$output}");
+        }
 
         return $output;
     }
@@ -183,6 +200,10 @@ class InspectionXBarService
             ->where('Set', 1);
 
         $limit = $repository->getLimit($dimension, $partNos[0]);
+
+        if ($limit === null) {
+            throw new \RuntimeException("No X-Bar limit found for dimension '{$dimension}' / part '{$partNos[0]}'");
+        }
         $ucl = (float) $limit->UCLx;
         $lcl = (float) $limit->LCLx;
 
@@ -303,6 +324,10 @@ class InspectionXBarService
     public function insertLimit(string $dimension, $sheet, string $partNo)
     {
         $result = app(ExcelDataRepository::class)->getLimit($dimension, $partNo);
+
+        if ($result === null) {
+            throw new \RuntimeException("No X-Bar limit found for dimension '{$dimension}' / part '{$partNo}'");
+        }
 
         $sheet->setCellValue('T5', $result->CSLx);
         $sheet->setCellValue('W5', $result->USLx);

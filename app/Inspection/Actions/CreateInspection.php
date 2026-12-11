@@ -194,11 +194,11 @@ class CreateInspection
                     $measurements = $row['measurements'] ?? [];
                     $mode = $row['mode'] ?? null;
                     $judge = ($row['judge'] ?? null) === 'O' ? 0 : 1;
-                    $itemName = $row['item'] ?? null;
+                    $itemName = trim((string) ($row['item'] ?? '')) ?: null;
                     $forXBar = $row['forXBar'] ?? false;
                     $controlLimit = $row['CL'] ?? "";
                     $isXBarTracked = ! in_array($itemName, ['Flash Thickness', 'Gap-Offset'], true);
-                    $rowNo = $row['rowNo'] ?? null;
+                    $rowNo = $row['rowNo'] ?? null; 
 
                     $setsCount = (int) ceil(count($measurements) / 5);
 
