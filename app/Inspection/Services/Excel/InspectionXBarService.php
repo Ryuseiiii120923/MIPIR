@@ -202,7 +202,7 @@ class InspectionXBarService
         $limit = $repository->getLimit($dimension, $partNos[0]);
 
         if ($limit === null) {
-            throw new \RuntimeException("No X-Bar limit found for dimension '{$dimension}' / part '{$partNos[0]}'");
+            throw new \RuntimeException(" '{$dimension}' / part '{$partNos[0]}'");
         }
         $ucl = (float) $limit->UCLx;
         $lcl = (float) $limit->LCLx;

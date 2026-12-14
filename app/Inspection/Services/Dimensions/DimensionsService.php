@@ -13,31 +13,31 @@ class DimensionsService
         $filled = fn(string $key): bool => trim((string) ($row[$key] ?? '')) !== '';
 
         return match ($row['specType'] ?? null) {
-            'max', 'min'     => ! $filled('specNominal'),
-            'tolerance'      => ! $filled('specNominal') || ! $filled('specTolerance'),
-            'tolerance_diff' => ! $filled('specNominal') || ! $filled('specUpper') || ! $filled('specLower'),
-            default          => true,
+            'max', 'min' => !$filled('specNominal'),
+            'tolerance' => !$filled('specNominal') || !$filled('specTolerance'),
+            'tolerance_diff' => !$filled('specNominal') || !$filled('specUpper') || !$filled('specLower'),
+            default => true,
         };
     }
 
 
     public function requiredFieldErrors(array $row): array
     {
-        if (array_key_exists('revealed', $row) && ! $row['revealed']) {
+        if (array_key_exists('revealed', $row) && !$row['revealed']) {
             return [];
         }
 
-        if (! array_key_exists('revealed', $row) && empty($row['measurements'])) {
+        if (!array_key_exists('revealed', $row) && empty($row['measurements'])) {
             return [];
         }
 
-        $item  = trim((string) ($row['item'] ?? ''));
+        $item = trim((string) ($row['item'] ?? ''));
         $label = $item !== '' ? $item : 'Dimension';
         $errors = [];
 
         $hasSpecificationText = trim((string) ($row['specification'] ?? '')) !== '';
 
-        if (! $hasSpecificationText && $this->isSpecificationEmpty($row)) {
+        if (!$hasSpecificationText && $this->isSpecificationEmpty($row)) {
             $errors['specification'] = "{$label}: specification is empty. Please inform Staff or GL to update the Dimension Master.";
         }
 
@@ -83,52 +83,52 @@ class DimensionsService
         }
 
         $nominal = (float) $master['Specification'];
-        $upper   = (float) $master['UpperLimit'];
-        $lower   = (float) $master['LowerLimit'];
+        $upper = (float) $master['UpperLimit'];
+        $lower = (float) $master['LowerLimit'];
         $device = $master['Device'];
 
         $isZero = fn(float $v): bool => abs($v) < 1e-9;
 
-        if ($isZero($lower) && ! $isZero($upper)) {
+        if ($isZero($lower) && !$isZero($upper)) {
             return [
-                'specType'      => 'max',
-                'specNominal'   => (string) $nominal,
+                'specType' => 'max',
+                'specNominal' => (string) $nominal,
                 'specTolerance' => '',
-                'specUpper'     => (string) $upper,
-                'specLower'     => '',
-                'device'        => $device,
+                'specUpper' => (string) $upper,
+                'specLower' => '',
+                'device' => $device,
             ];
         }
 
-        if ($isZero($upper) && ! $isZero($lower)) {
+        if ($isZero($upper) && !$isZero($lower)) {
             return [
-                'specType'      => 'min',
-                'specNominal'   => (string) $nominal,
+                'specType' => 'min',
+                'specNominal' => (string) $nominal,
                 'specTolerance' => '',
-                'specUpper'     => '',
-                'specLower'     => (string) $lower,
-                'device'        => $device,
+                'specUpper' => '',
+                'specLower' => (string) $lower,
+                'device' => $device,
             ];
         }
 
         if ($upper != $lower) {
             return [
-                'specType'      => 'tolerance_diff',
-                'specNominal'   => (string) $nominal,
+                'specType' => 'tolerance_diff',
+                'specNominal' => (string) $nominal,
                 'specTolerance' => '',
-                'specUpper'     => (string) $upper,
-                'specLower'     => (string) $lower,
-                'device'         => $device,
+                'specUpper' => (string) $upper,
+                'specLower' => (string) $lower,
+                'device' => $device,
             ];
         }
 
         return [
-            'specType'      => 'tolerance',
-            'specNominal'   => (string) $nominal,
+            'specType' => 'tolerance',
+            'specNominal' => (string) $nominal,
             'specTolerance' => (string) round($upper, 4),
-            'specUpper'     => '',
-            'specLower'     => '',
-            'device'         => $device,
+            'specUpper' => '',
+            'specLower' => '',
+            'device' => $device,
         ];
     }
 
@@ -155,8 +155,8 @@ class DimensionsService
         $max = is_numeric($row['specUpper'] ?? null) ? (float) $row['specUpper'] : $nominal;
 
         return [
-            'upperLimit'        => $max,
-            'lowerLimit'        => 0.000,
+            'upperLimit' => $max,
+            'lowerLimit' => 0.000,
             'judgingUpperLimit' => $max,
             'judgingLowerLimit' => 0.000,
         ];
@@ -167,8 +167,8 @@ class DimensionsService
         $min = is_numeric($row['specLower'] ?? null) ? (float) $row['specLower'] : $nominal;
 
         return [
-            'upperLimit'        => 0.000,
-            'lowerLimit'        => $min,
+            'upperLimit' => 0.000,
+            'lowerLimit' => $min,
             'judgingUpperLimit' => 0.000,
             'judgingLowerLimit' => $min,
         ];
@@ -183,8 +183,8 @@ class DimensionsService
         }
 
         return [
-            'upperLimit'        => $tolerance,
-            'lowerLimit'        => $tolerance,
+            'upperLimit' => $tolerance,
+            'lowerLimit' => $tolerance,
             'judgingUpperLimit' => $nominal + $tolerance,
             'judgingLowerLimit' => $nominal - $tolerance,
         ];
@@ -200,8 +200,8 @@ class DimensionsService
         }
 
         return [
-            'upperLimit'        => $upper,
-            'lowerLimit'        => $lower,
+            'upperLimit' => $upper,
+            'lowerLimit' => $lower,
             'judgingUpperLimit' => $nominal + abs($upper),
             'judgingLowerLimit' => $nominal - abs($lower),
         ];
@@ -218,29 +218,29 @@ class DimensionsService
         if (count($filled) === 0) {
             return '-';
         }
-        $cl    = $row['CL'] ?? null;
+        $cl = $row['CL'] ?? null;
         $hasCL = is_numeric($cl);
 
         foreach ($filled as $val) {
-            if (! is_numeric($val)) {
+            if (!is_numeric($val)) {
                 continue;
             }
 
             $ok = match ($row['specType']) {
                 'max' => (float) $val <= $limits['judgingUpperLimit'],
                 'min' => (float) $val >= $limits['judgingLowerLimit'],
-                'tolerance'      => (float) $val >= $limits['judgingLowerLimit'] && (float) $val <= $limits['judgingUpperLimit'],
+                'tolerance' => (float) $val >= $limits['judgingLowerLimit'] && (float) $val <= $limits['judgingUpperLimit'],
                 'tolerance_diff' => (float) $val >= $limits['judgingLowerLimit'] && (float) $val <= $limits['judgingUpperLimit'],
-                default          => true,
-            };
-
-            $okCL = ! $hasCL || match ($row['specType']) {
-                'max'   => (float) $val <= (float) $cl,
-                'min'   => (float) $val >= (float) $cl,
                 default => true,
             };
 
-            if (! $ok || ! $okCL) {
+            $okCL = !$hasCL || match ($row['specType']) {
+                'max' => (float) $val <= (float) $cl,
+                'min' => (float) $val >= (float) $cl,
+                default => true,
+            };
+
+            if (!$ok || !$okCL) {
                 return 'X';
             }
         }
@@ -287,13 +287,13 @@ class DimensionsService
         return match ($row['specType']) {
             'max' => "{$nominal} MAX " . $this->trimNumber($limits['judgingUpperLimit']),
             'min' => "{$nominal} MIN " . $this->trimNumber($limits['judgingLowerLimit']),
-            'tolerance'      => "{$nominal} ± " . $this->trimNumber((float) $row['specTolerance']),
+            'tolerance' => "{$nominal} ± " . $this->trimNumber((float) $row['specTolerance']),
             'tolerance_diff' => "{$nominal} ("
                 . $this->trimNumber($limits['judgingLowerLimit'])
                 . ' ~ '
                 . $this->trimNumber($limits['judgingUpperLimit'])
                 . ')',
-            default          => '',
+            default => '',
         };
     }
 
@@ -310,14 +310,14 @@ class DimensionsService
 
         $sets = collect(array_chunk(array_values($measurements), 5))
             ->map(fn($chunk) => array_map($num, $chunk))
-            ->filter(fn($set) => count($set) === 5 && ! in_array(null, $set, true))
+            ->filter(fn($set) => count($set) === 5 && !in_array(null, $set, true))
             ->values();
 
         if ($sets->isEmpty()) {
             return $result;
         }
 
-        $means  = $sets->map(fn($s) => round(array_sum($s) / 5, 4));
+        $means = $sets->map(fn($s) => round(array_sum($s) / 5, 4));
         $ranges = $sets->map(fn($s) => round(max($s) - min($s), 4));
 
         $judge = function ($values, ?float $low, ?float $high): ?string {
@@ -330,7 +330,7 @@ class DimensionsService
                 : 'X';
         };
 
-        $result['judgeXCL'] = $judge($means,  $num($limits['LCLx'] ?? null), $num($limits['UCLx'] ?? null));
+        $result['judgeXCL'] = $judge($means, $num($limits['LCLx'] ?? null), $num($limits['UCLx'] ?? null));
         $result['judgeRSL'] = $judge($ranges, $num($limits['LSLr'] ?? null), $num($limits['USLr'] ?? null));
         $result['judgeRCL'] = $judge($ranges, $num($limits['LCLr'] ?? null), $num($limits['UCLr'] ?? null));
 
@@ -339,7 +339,7 @@ class DimensionsService
 
     public function normalizeMeasurement(mixed $value): mixed
     {
-        if (! is_string($value)) {
+        if (!is_string($value)) {
             return $value;
         }
 
@@ -352,12 +352,32 @@ class DimensionsService
 
     public function normalizeRows(array $rows): array
     {
+        $rows = array_values($rows);
+
         foreach ($rows as $i => $row) {
             foreach (['measurements', 'measurements_y'] as $key) {
                 if (isset($row[$key]) && is_array($row[$key])) {
-                    $rows[$i][$key] = array_map(fn($v) => $this->normalizeMeasurement($v), $row[$key]);
+                    $rows[$i][$key] = array_values(
+                        array_map(fn($v) => $this->normalizeMeasurement($v), $row[$key])
+                    );
                 }
             }
+
+            $rows[$i] += [
+                'item'          => '',
+                'editable'      => true,
+                'forXBar'       => false,
+                'specification' => '',
+                'CL'            => '',
+                'judge'         => '',
+                'measurements'  => [],
+                'specType'      => null,
+                'specNominal'   => '',
+                'specTolerance' => '',
+                'specUpper'     => '',
+                'specLower'     => '',
+                'device'        => '',
+            ];
         }
 
         return $rows;

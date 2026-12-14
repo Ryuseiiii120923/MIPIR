@@ -214,6 +214,9 @@ new class extends Component
 
     private function evaluateRow(int $i): void
     {
+         if (!isset($this->rows[$i])) {
+        return;
+    }
         $row = $this->rows[$i];
         $limits = $this->service()->computeLimits($row);
         $this->rows[$i]['specification'] = $this->service()->formatSpecification($row);
@@ -477,21 +480,25 @@ new class extends Component
             'device' => ''
         ];
     }
-    public function removeDimension(int $index): void
-    {
-        if ($this->readonly) {
-            return;
-        }
-
-        if (!array_key_exists($index, $this->rows)) {
-            return;
-        }
-
-        unset($this->rows[$index]);
-        $this->rows = array_values($this->rows);
-
-        $this->syncToParent();
+   public function removeDimension(int $index): void
+{
+    if ($this->readonly) {
+        return;
     }
+
+    if (!array_key_exists($index, $this->rows)) {
+        return;
+    }
+
+    unset($this->rows[$index]);
+    $this->rows = array_values($this->rows);
+
+    if ($this->activeModalIndex !== null) {
+        $this->closeDimensionModal();
+    }
+
+    $this->syncToParent();
+}
 
     #[On('passMoldingDie')]
     public function fetchMoldingDie(string|int|null $moldingDieNo = null): void
@@ -521,6 +528,10 @@ new class extends Component
 
     private function evaluateXBarJudgements(int $i): void
     {
+         if (!isset($this->rows[$i])) {
+        return;
+    }
+
         $row = $this->rows[$i];
 
         if (empty($row['forXBar'])) {
@@ -828,10 +839,10 @@ new class extends Component
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
                     @for ($s = 0; $s < $setsCount; $s++)
                         <div wire:key="dim-{{ $i }}-{{ $field }}-mset-{{ $s }}" class="flex flex-col gap-1.5">
-                        @if ($setsCount > 1)
-                        <p class="text-xs text-gray-400">Set {{ $s + 1 }}</p>
-                        @endif
-                        <div class="flex flex-wrap gap-2">
+                            @if ($setsCount > 1)
+                            <p class="text-xs text-gray-400">Set {{ $s + 1 }}</p>
+                            @endif
+                            <div class="flex flex-wrap gap-2">
                             @for ($k = 0; $k < 5; $k++)
                                 @php $j=$s * 5 + $k; @endphp
                                 @if ($j < $total)
@@ -855,8 +866,8 @@ new class extends Component
                                 placeholder="{{ $j + 1 }}">
                                 @endif
                                 @endfor
+                            </div>
                         </div>
-                </div>
                 @endfor
             </div>
             @endforeach
@@ -878,9 +889,9 @@ new class extends Component
     @endforeach
 </div>
 
-@if($activeModalIndex !== null)
-<div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-    <div class="bg-white rounded-xl p-6 w-full max-w-sm shadow-lg">
+@if($activeModalIndex !== null && isset($rows[$activeModalIndex]))
+    <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-sm shadow-lg">
 
         @if($modalStep === 'choose')
         <h3 class="text-lg font-semibold mb-1">
@@ -942,7 +953,7 @@ new class extends Component
                 class="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Confirm</button>
         </div>
         @endif
+        </div>
     </div>
-</div>
 @endif
 </div>

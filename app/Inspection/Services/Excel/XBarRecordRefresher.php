@@ -32,66 +32,75 @@ class XBarRecordRefresher
 
         $mdNo = trim((string) MIPIRInspectionRecord::where('PPFNo', $ppf)->orderByDesc('RECNO')->value('MDNo'));
 
+        foreach ($jobs as $job) {
+            $this->generateForJob($plant, $job, $mdNo, $confirmedBy);
+        }
+    }
+
+    public function generateForJob(string $plant, array $job, string $mdNo = '', ?string $confirmedBy = null): ?string
+    {
         $safe = static fn(string $value): string =>
         (string) preg_replace('/[^A-Za-z0-9_-]/', '_', $value);
 
-        foreach ($jobs as $job) {
-            try {
-                $window = app(XBarCycleTracker::class)->cycleWindow(
-                    $plant,
-                    $job['dimension'],
-                    $job['transactionId']
-                );
+        try {
+            $window = app(XBarCycleTracker::class)->cycleWindow(
+                $plant,
+                $job['dimension'],
+                $job['transactionId']
+            );
 
-                if ($window === null) {
-                    Log::warning('XBar Excel skipped: cycle window not found', $job);
-                    continue;
-                }
-
-                $partNos = collect(
-                    app(RepositoriesXBarRepository::class)->getPartNumbersForTransaction($job['transactionId'])
-                )
-                    ->map(fn($p) => trim((string) $p))
-                    ->filter()
-                    ->unique()
-                    ->sort(fn($a, $b) => [strlen($a), $a] <=> [strlen($b), $b])
-                    ->values()
-                    ->all();
-
-                if ($partNos === []) {
-                    Log::warning('XBar Excel skipped: no part numbers for transaction', $job);
-                    continue;
-                }
-
-                $name = sprintf(
-                    'Xbar_%s_%s_%s_%s_%s',
-                    $safe($plant),
-                    $safe(PartNumber::base($partNos[0])),
-                    $safe($mdNo !== '' ? $mdNo : 'NOMD'),
-                    $safe((string) $job['dimension']),
-                    Carbon::parse($window['start'])->format('Ymd_His')
-                );
-
-                $path = app(ExcelInspectionXBarService::class)->generate(
-                    $partNos,
-                    $job['dimension'],
-                    $window['start'],
-                    $window['end'],
-                    $job['transactionId'],
-                    $name,
-                    $confirmedBy
-                );
-
-                XBarCycleLog::where('TransactionId', $job['transactionId'])
-                    ->update(['FilePath' => $path]);
-            } catch (Throwable $e) {
-                Log::error('XBar Excel failed', [
-                    'dimension' => $job['dimension'] ?? null,
-                    'transactionId' => $job['transactionId'] ?? null,
-                    'error' => $e->getMessage(),
-                    'at' => $e->getFile() . ':' . $e->getLine(),
-                ]);
+            if ($window === null) {
+                Log::warning('XBar Excel skipped: cycle window not found', $job);
+                return null;
             }
+
+            $partNos = collect(
+                app(RepositoriesXBarRepository::class)->getPartNumbersForTransaction($job['transactionId'])
+            )
+                ->map(fn($p) => trim((string) $p))
+                ->filter()
+                ->unique()
+                ->sort(fn($a, $b) => [strlen($a), $a] <=> [strlen($b), $b])
+                ->values()
+                ->all();
+
+            if ($partNos === []) {
+                Log::warning('XBar Excel skipped: no part numbers for transaction', $job);
+                return null;
+            }
+
+            $name = sprintf(
+                'Xbar_%s_%s_%s_%s_%s',
+                $safe($plant),
+                $safe(PartNumber::base($partNos[0])),
+                $safe($mdNo !== '' ? $mdNo : 'NOMD'),
+                $safe((string) $job['dimension']),
+                Carbon::parse($window['start'])->format('Ymd_His')
+            );
+
+            $path = app(ExcelInspectionXBarService::class)->generate(
+                $partNos,
+                $job['dimension'],
+                $window['start'],
+                $window['end'],
+                $job['transactionId'],
+                $name,
+                $confirmedBy
+            );
+
+            XBarCycleLog::where('TransactionId', $job['transactionId'])
+                ->update(['FilePath' => $path]);
+
+            return $path;
+        } catch (Throwable $e) {
+            Log::error('XBar Excel failed', [
+                'dimension' => $job['dimension'] ?? null,
+                'transactionId' => $job['transactionId'] ?? null,
+                'error' => $e->getMessage(),
+                'at' => $e->getFile() . ':' . $e->getLine(),
+            ]);
+
+            return null;
         }
     }
 

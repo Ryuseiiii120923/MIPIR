@@ -15,12 +15,7 @@ use App\Inspection\Models\SmallDefect;
 use App\Inspection\Repositories\MIPIRInspectionReporsitory;
 use App\Inspection\Services\EncodingDurationRecorder;
 use App\Inspection\Services\Excel\InsertTightenedDefects;
-use App\Inspection\Services\Excel\InsertTightenedFlash;
-use App\Inspection\Services\Excel\InsertTightenedGapF00VE;
-use App\Inspection\Services\Excel\InsertTightenedGapOring;
-use App\Inspection\Services\Excel\InspectionXBarService;
 use App\Inspection\Services\Excel\MipirRecordRefresher;
-use App\Inspection\Services\Excel\MipirSourceData;
 use App\Inspection\Services\Excel\TightenedFlashRefresher;
 use App\Inspection\Services\Excel\TightenedGapOffsetRefresher;
 use App\Inspection\Services\Excel\XBarRecordRefresher;
@@ -198,7 +193,7 @@ class CreateInspection
                     $forXBar = $row['forXBar'] ?? false;
                     $controlLimit = $row['CL'] ?? "";
                     $isXBarTracked = ! in_array($itemName, ['Flash Thickness', 'Gap-Offset'], true);
-                    $rowNo = $row['rowNo'] ?? null; 
+                    $rowNo = $row['rowNo'] ?? null;
 
                     $setsCount = (int) ceil(count($measurements) / 5);
 
@@ -347,7 +342,14 @@ class CreateInspection
         $this->refreshTightenedExcels($ppf, $touchedCheckTimes, $dimensions, $deletedCheckTimes);
         $this->refreshTightenedDefectsExcel($ppf, $ppfLookUp, $inspectorNo, $checkTimes, $modeByTime, $shotsByTime);
         app(MipirRecordRefresher::class)->refresh($ppf);
-        app(XBarRecordRefresher::class)->refresh($ppf, app(CurrentActor::class)->plant(), null, array_values($xbarJobs));
+        if ($xbarJobs !== []) {
+            app(XBarRecordRefresher::class)->refresh(
+                $ppf,
+                app(CurrentActor::class)->plant(),
+                null,
+                array_values($xbarJobs)
+            );
+        }
 
         if ($recordDuration) {
             $recorder = app(EncodingDurationRecorder::class);
