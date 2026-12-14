@@ -17,12 +17,16 @@ class XBarRecordRefresher
 {
     public function refresh(int $ppf, ?string $plant, ?string $confirmedBy, ?array $jobs = null): void
     {
-        if ($plant === null) {
-            Log::warning('XBar Excel skipped: user has no Plant');
+        $jobs ??= $this->jobsFor($ppf);
+
+        if ($jobs === []) {
             return;
         }
 
-        $jobs ??= $this->jobsFor($ppf);
+        if ($plant === null) {
+            Log::warning('XBar Excel skipped: user has no Plant', ['PPFNo' => $ppf]);
+            return;
+        }
 
         Log::info('XBar refresh', [
             'PPFNo' => $ppf,

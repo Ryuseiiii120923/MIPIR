@@ -110,7 +110,7 @@ new class extends Component
 
         $plant = array_key_exists((string) $this->plant, self::PLANTS) ? $this->plant : null;
 
-        $export = app(DashboardSummaryExportService::class);
+        $export = app(DashboardSummary::class);
 
         return response()->streamDownload(
             fn() => $export->write(
