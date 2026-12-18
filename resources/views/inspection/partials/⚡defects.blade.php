@@ -318,7 +318,6 @@ new class extends Component
     public function confirmDefects(): void
     {
         $this->autoStageSelectedDefect();
-
         if (empty($this->staged)) {
             if ($this->isTightened() && $this->modalSelectedType === null) {
                 $this->resetDefectState();

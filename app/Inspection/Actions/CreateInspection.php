@@ -53,7 +53,6 @@ class CreateInspection
         $inspectorNo = app(CurrentActor::class)->inspectorNo() ?? null;
         $xbarJobs = [];
         $fullCycles = [];
-
         $defectBatches = [];
         $composedRemarks = [];
         foreach ($checkTimes as $time) {
@@ -144,12 +143,20 @@ class CreateInspection
                     'Remarks' => $composedRemarks[$checkTime] ?? '',
                 ]);
 
+                Log::debug('defect block', [
+                    'ppf'     => $ppf,
+                    'time'    => $checkTime,
+                    'mode'    => $draft['defects']['mode'][$checkTime] ?? 'normal',
+                    'batches' => $defectBatches[$checkTime] ?? 'MISSING',
+                ]);
+
                 foreach ($defectBatches[$checkTime] ?? [] as $batch) {
                     $defectRows = $batch['defects'];
-
                     if ($batch['shot'] !== null && $defectRows === []) {
                         $defectRows = [['type' => null, 'qty' => 0]];
                     }
+
+
 
                     foreach ($defectRows as $defect) {
                         app(CreateInspectionService::class)->createDefect([

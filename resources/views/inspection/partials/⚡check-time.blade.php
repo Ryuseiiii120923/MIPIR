@@ -7,8 +7,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 
-new class extends \Livewire\Component
-{
+new class extends \Livewire\Component {
     #[Validate('required')]
     public string $checkTime = '';
 
@@ -37,6 +36,7 @@ new class extends \Livewire\Component
     public array $modeByTime = [];
     public array $shotsByTime = [];
     public int|string $moldingDieNo = 0;
+    public array $touchedCheckTimes = [];
 
     public bool $isMKA = false;
 
@@ -56,6 +56,7 @@ new class extends \Livewire\Component
         $this->startTimeByTime[$newCheckTime] = $this->lookupTime !== '' ? $this->lookupTime : now()->toDateTimeString();
         $this->endTimeByTime[$newCheckTime] = $this->startTimeByTime[$newCheckTime];
 
+        $this->markTouched($newCheckTime);
         $this->sortCheckTimesByDateEncode();
 
         $this->selectedCheckTime = $newCheckTime;
@@ -64,6 +65,13 @@ new class extends \Livewire\Component
         $this->resetErrorBag();
 
         $this->syncDraft();
+    }
+
+    private function markTouched(string $time): void
+    {
+        if (!in_array($time, $this->touchedCheckTimes, true)) {
+            $this->touchedCheckTimes[] = $time;
+        }
     }
 
     private function sortCheckTimesByDateEncode(): void
@@ -89,11 +97,6 @@ new class extends \Livewire\Component
         return $base . $suffix;
     }
 
-    private function isLocked(?string $time): bool
-    {
-        return $time !== null && in_array($time, $this->lockedCheckTimes, true);
-    }
-
     public function syncDraft()
     {
         app(DraftAction::class)->put($this->ppf, 'check-time', [
@@ -101,17 +104,17 @@ new class extends \Livewire\Component
             'date-encode' => $this->dateEncodeByTime,
             'start-time' => $this->startTimeByTime,
             'end-time' => $this->endTimeByTime,
-            'touched' => array_values(array_diff($this->checkTimes, $this->lockedCheckTimes)),
+            'touched' => array_values(array_intersect($this->touchedCheckTimes, $this->checkTimes)),
             'deleted' => $this->deletedCheckTime,
         ]);
 
         app(DraftAction::class)->put($this->ppf, 'defects', [
-            'defects'      => $this->defectsByTime,
+            'defects' => $this->defectsByTime,
             'smallDefects' => $this->smallDefectsByTime,
-            'ngPercent'    => $this->ngpercentByTime,
-            'judgement'    => $this->judgementByTime,
-            'mode'         => $this->modeByTime,
-            'shots'        => $this->shotsByTime,
+            'ngPercent' => $this->ngpercentByTime,
+            'judgement' => $this->judgementByTime,
+            'mode' => $this->modeByTime,
+            'shots' => $this->shotsByTime,
         ]);
 
         app(DraftAction::class)->put($this->ppf, 'dimensions', $this->dimensionsByTime);
@@ -140,7 +143,6 @@ new class extends \Livewire\Component
             'dimensions' => $this->dimensionsByTime[$time] ?? [],
         ];
         $this->checkTimes = array_values(array_diff($this->checkTimes, [$time]));
-        $this->lockedCheckTimes = array_values(array_diff($this->lockedCheckTimes, [$time]));
         unset($this->defectsByTime[$time]);
         unset($this->smallDefectsByTime[$time]);
         unset($this->dimensionsByTime[$time]);
@@ -156,7 +158,7 @@ new class extends \Livewire\Component
         if ($this->selectedCheckTime === $time) {
             $this->selectedCheckTime = null;
         }
-
+        $this->touchedCheckTimes = array_values(array_diff($this->touchedCheckTimes, [$time]));
         $this->syncDraft();
     }
 
@@ -171,9 +173,6 @@ new class extends \Livewire\Component
         string $mode = 'normal',
         array $shots = []
     ): void {
-        if ($this->isLocked($selectedCheckTime)) {
-            return;
-        }
 
         $this->defectsByTime[$selectedCheckTime] = $defects;
         $this->ngpercentByTime[$selectedCheckTime] = $ngpercent;
@@ -182,18 +181,16 @@ new class extends \Livewire\Component
         $this->modeByTime[$selectedCheckTime] = $mode;
         $this->shotsByTime[$selectedCheckTime] = $shots;
         $this->endTimeByTime[$selectedCheckTime] = now()->toDateTimeString();
+        $this->markTouched($selectedCheckTime);
         $this->syncDraft();
     }
 
     #[On('dimensions-synced')]
     public function onDimensionsSynced(string $selectedCheckTime, array $rows): void
     {
-        if ($this->isLocked($selectedCheckTime)) {
-            return;
-        }
-
         $this->dimensionsByTime[$selectedCheckTime] = $rows;
         $this->endTimeByTime[$selectedCheckTime] = now()->toDateTimeString();
+        $this->markTouched($selectedCheckTime);
         $this->syncDraft();
     }
 
@@ -206,19 +203,19 @@ new class extends \Livewire\Component
 
         $this->controlLimitByTime[$this->selectedCheckTime] = [
             'dimItem' => $draft['dimItem'],
-            'partNo'  => $draft['partNo'],
-            'CSLx'    => $draft['CSLx'],
-            'USLx'    => $draft['USLx'],
-            'LSLx'    => $draft['LSLx'],
-            'CCLx'    => $draft['CCLx'],
-            'UCLx'    => $draft['UCLx'],
-            'LCLx'    => $draft['LCLx'],
-            'CSLr'    => $draft['CSLr'],
-            'USLr'    => $draft['USLr'],
-            'LSLr'    => $draft['LSLr'],
-            'CCLr'    => $draft['CCLr'],
-            'UCLr'    => $draft['UCLr'],
-            'LCLr'    => $draft['LCLr'],
+            'partNo' => $draft['partNo'],
+            'CSLx' => $draft['CSLx'],
+            'USLx' => $draft['USLx'],
+            'LSLx' => $draft['LSLx'],
+            'CCLx' => $draft['CCLx'],
+            'UCLx' => $draft['UCLx'],
+            'LCLx' => $draft['LCLx'],
+            'CSLr' => $draft['CSLr'],
+            'USLr' => $draft['USLr'],
+            'LSLr' => $draft['LSLr'],
+            'CCLr' => $draft['CCLr'],
+            'UCLr' => $draft['UCLr'],
+            'LCLr' => $draft['LCLr'],
         ];
         $this->endTimeByTime[$this->selectedCheckTime] = now()->toDateTimeString();
         $this->syncDraft();
@@ -227,12 +224,9 @@ new class extends \Livewire\Component
     #[On('remarks-synced')]
     public function onRemarksSynced(string $selectedCheckTime, string $remarks): void
     {
-        if ($this->isLocked($selectedCheckTime)) {
-            return;
-        }
-
         $this->remarksByTime[$selectedCheckTime] = $remarks;
         $this->endTimeByTime[$selectedCheckTime] = now()->toDateTimeString();
+        $this->markTouched($selectedCheckTime);
         $this->syncDraft();
     }
 
@@ -297,9 +291,6 @@ new class extends \Livewire\Component
                 $this->remarksByTime[$time] = app(PpfLookUpRepository::class)->getRemarks($ppf, $time);
             }
             $this->sortCheckTimesByDateEncode();
-
-            $this->lockedCheckTimes = $this->action === 'edit' ? $this->checkTimes : [];
-            $this->clearBlockingErrors($this->lockedCheckTimes);
         }
         $this->syncDraft();
     }
@@ -326,7 +317,8 @@ new class extends \Livewire\Component
     }
 } ?>
 
-<div class="w-full bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 sm:p-8 @if($this->ppf === 0) opacity-50 cursor-not-allowed @endif">
+<div
+    class="w-full bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 sm:p-8 @if($this->ppf === 0) opacity-50 cursor-not-allowed @endif">
 
     {{-- Header --}}
     <div class="flex items-center gap-3 mb-6">
@@ -341,23 +333,22 @@ new class extends \Livewire\Component
         </div>
     </div>
 
-    <div class=" flex flex-col justify-center items-center" @if($action==='view' || $action==='delete' ) hidden @endif>
+    <div class=" flex flex-col justify-center items-center" @if($action === 'view' || $action === 'delete') hidden @endif>
         <div class="@if($this->ppf === 0 || $this->action === 'view') cursor-not-allowed @endif">
             <label for="checkTime" class="block text-sm font-medium text-gray-700 mb-1.5">Check Time</label>
             <div class="flex justify-center gap-2">
-                <input placeholder="Enter Check Time" @if($action==='view' || $action==='delete' ) disabled @endif name="checkTime" wire:model="checkTime" @if($this->ppf === 0) disabled @endif class="border rounded p-2">
+                <input placeholder="Enter Check Time" @if($action === 'view' || $action === 'delete') disabled @endif
+                    name="checkTime" wire:model="checkTime" @if($this->ppf === 0) disabled @endif
+                    class="border rounded p-2">
             </div>
             <div class="flex flex-col justify-center items-center mt-2">
-                <button
-                    wire:click="addCheckTime"
-                    type="button"
-                    @if($this->ppf === 0 || $action === 'view' || $action === 'delete') disabled @endif
+                <button wire:click="addCheckTime" type="button" @if($this->ppf === 0 || $action === 'view' || $action === 'delete') disabled @endif
                     class="shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-medium px-4 py-2.5 transition">
                     Add
                 </button>
             </div>
             @error('checkTime')
-            <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
+                <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
             @enderror
         </div>
     </div>
@@ -365,87 +356,62 @@ new class extends \Livewire\Component
 
     {{-- Saved check times: bordered row, click to select --}}
     @if (count($checkTimes) > 0)
-    <div class="mt-4 flex flex-wrap gap-2 sm:gap-3 @if ($action === 'view') flex flex-row justify-center items-center @endif">
-        @foreach ($checkTimes as $time)
         <div
-            wire:key="check-time-{{ $time }}"
-            class="flex items-center gap-1 sm:gap-2 rounded-lg border pl-3 pr-1.5 sm:pl-4 sm:pr-2 py-1.5 sm:py-2.5 text-sm sm:text-base font-medium transition
-                    {{ $selectedCheckTime === $time
-                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300'
-                        : 'border-gray-300 bg-white text-gray-700 hover:border-emerald-400 hover:bg-emerald-50' }}">
-            <button
-                wire:click="selectCheckTime('{{ $time }}')"
-                type="button"
-                class="flex items-center gap-1 whitespace-nowrap cursor-pointer">
-                {{ $time }}
-                @if(count($defectsByTime[$time] ?? []) > 0)
-                <span class="text-xs sm:text-sm text-emerald-600">({{ count($defectsByTime[$time]) }})</span>
-                @endif
-                @if(in_array($time, $lockedCheckTimes, true))
-                <span class="text-xs font-medium px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">View only</span>
-                @endif
-            </button>
-            <button
-                @if($action==='view' || $action==='delete' ) disabled @endif
-                @click.prevent="if (confirm('Are you sure you want to remove this check time?')) $wire.removeCheckTime('{{ $time }}')"
-                type="button"
-                class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-md text-gray-400 text-sm sm:text-base
-                   hover:text-red-600 hover:bg-red-50 transition
-                   disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400">
-                ✕
-            </button>
+            class="mt-4 flex flex-wrap gap-2 sm:gap-3 @if ($action === 'view') flex flex-row justify-center items-center @endif">
+            @foreach ($checkTimes as $time)
+                <div wire:key="check-time-{{ $time }}" class="flex items-center gap-1 sm:gap-2 rounded-lg border pl-3 pr-1.5 sm:pl-4 sm:pr-2 py-1.5 sm:py-2.5 text-sm sm:text-base font-medium transition
+                                            {{ $selectedCheckTime === $time
+                    ? 'border-emerald-600 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300'
+                    : 'border-gray-300 bg-white text-gray-700 hover:border-emerald-400 hover:bg-emerald-50' }}">
+                    <button wire:click="selectCheckTime('{{ $time }}')" type="button"
+                        class="flex items-center gap-1 whitespace-nowrap cursor-pointer">
+                        {{ $time }}
+                        @if(count($defectsByTime[$time] ?? []) > 0)
+                            <span class="text-xs sm:text-sm text-emerald-600">({{ count($defectsByTime[$time]) }})</span>
+                        @endif
+                    </button>
+                    <button @if($action === 'view' || $action === 'delete') disabled @endif
+                        @click.prevent="if (confirm('Are you sure you want to remove this check time?')) $wire.removeCheckTime('{{ $time }}')"
+                        type="button"
+                        class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-md text-gray-400 text-sm sm:text-base
+                                           hover:text-red-600 hover:bg-red-50 transition
+                                           disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400">
+                        ✕
+                    </button>
+                </div>
+            @endforeach
         </div>
-        @endforeach
-    </div>
     @endif
 
     {{-- Actions --}}
     <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-gray-100">
-        <button
-            @if($action==='view' || $action==='delete' ) disabled @endif
-            wire:click="clear"
-            type="button"
+        <button @if($action === 'view' || $action === 'delete') disabled @endif wire:click="clear" type="button"
             class="text-sm text-gray-500 hover:text-gray-700 font-medium px-2">
             Clear All
         </button>
     </div>
 
     @if ($selectedCheckTime)
-    @php
-    $childAction = in_array($selectedCheckTime, $lockedCheckTimes, true) ? 'view' : $action;
-    @endphp
-    @if($isMKA)
-    <livewire:inspection::partials.mka-otherparts-encoding
-        :key="'dimensions-otherparts' . $selectedCheckTime"
-        :selectedCheckTime="$selectedCheckTime"
-        :loaded-rows="$dimensionsByTime[$selectedCheckTime] ?? []"
-        :ppfno="$ppf"
-        :partNo="$partNo"
-        :action="$childAction" />
-    @else
-    <livewire:inspection::partials.defects
-        :key="'defects-' . $selectedCheckTime"
-        :selectedCheckTime="$selectedCheckTime"
-        :loaded-defects="$defectsByTime[$selectedCheckTime] ?? []"
-        :loaded-small-defects="$smallDefectsByTime[$selectedCheckTime] ?? []"
-        :action="$childAction"
-        :fromMaster="$dataFromMaster"
-        :mode="$modeByTime[$selectedCheckTime] ?? 'normal'"
-        :loaded-shots="$shotsByTime[$selectedCheckTime] ?? []" />
+        @php
+            $childAction = $action;
+        @endphp
+        @if($isMKA)
+            <livewire:inspection::partials.mka-otherparts-encoding :key="'dimensions-otherparts' . $selectedCheckTime"
+                :selectedCheckTime="$selectedCheckTime" :loaded-rows="$dimensionsByTime[$selectedCheckTime] ?? []" :ppfno="$ppf"
+                :partNo="$partNo" :action="$childAction" />
+        @else
+            <livewire:inspection::partials.defects :key="'defects-' . $selectedCheckTime"
+                :selectedCheckTime="$selectedCheckTime" :loaded-defects="$defectsByTime[$selectedCheckTime] ?? []"
+                :loaded-small-defects="$smallDefectsByTime[$selectedCheckTime] ?? []" :action="$childAction"
+                :fromMaster="$dataFromMaster" :mode="$modeByTime[$selectedCheckTime] ?? 'normal'"
+                :loaded-shots="$shotsByTime[$selectedCheckTime] ?? []" />
 
-    <livewire:inspection::partials.dimensions
-        :key="'dimensions-' . $selectedCheckTime"
-        :selectedCheckTime="$selectedCheckTime"
-        :loaded-rows="$dimensionsByTime[$selectedCheckTime] ?? []"
-        :ppfno="$ppf"
-        :partNo="$partNo"
-        :action="$childAction"
-        :moldingDieNo="$moldingDieNo" />
-    <livewire:inspection::partials.remarks
-        :key="'remarks-' . $selectedCheckTime"
-        :selectedCheckTime="$selectedCheckTime"
-        :loadedRemarks="$remarksByTime[$selectedCheckTime] ?? ''"
-        :action="$childAction" />
-    @endif
+            <livewire:inspection::partials.dimensions :key="'dimensions-' . $selectedCheckTime"
+                :selectedCheckTime="$selectedCheckTime" :loaded-rows="$dimensionsByTime[$selectedCheckTime] ?? []" :ppfno="$ppf"
+                :partNo="$partNo" :action="$childAction" :moldingDieNo="$moldingDieNo" />
+            <livewire:inspection::partials.remarks :key="'remarks-' . $selectedCheckTime"
+                :selectedCheckTime="$selectedCheckTime" :loadedRemarks="$remarksByTime[$selectedCheckTime] ?? ''"
+                :action="$childAction" />
+        @endif
     @endif
 </div>
